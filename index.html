@@ -80,7 +80,7 @@ footer strong{color:#17171A}
 <h3 class="one" id="evTitle"></h3><p class="evsub one" id="evSub"></p>
 <div class="chips" id="budgets"></div>
 <div class="list" id="xlist"></div>
-<p class="small one" style="margin-top:6px">로켓배송만 · 도착 예정일은 쿠팡 주문 화면에서 꼭 확인하세요</p>
+<p class="small one" style="margin-top:6px">로켓배송만 · 도착일은 쿠팡 주문 화면에서 확인</p>
 </section>
 <section style="display:flex;flex-direction:column;gap:10px">
 <p class="lead one" id="lead"></p>
@@ -150,7 +150,7 @@ function chart(d) {
   const rl = r ? '<span class="pl rl" style="right:4px;top:' + y(r) + '%;transform:translateY(' + (+y(r) < 22 ? '40%' : '-140%') + ')">' + (d.lego ? '정가 ' : '출시가 ') + r.toLocaleString('ko-KR') + '</span>' : '';
   s = '<div class="cw">' + s + lab + rl + '</div>';
   const from = pts.length ? md(pts[0][0]) : md(UPDATED);
-  const note = d.h.length < range ? md(d.h[0][0]) + '부터 모으는 중' : '';
+  const note = '';
   return s + '<div class="axis"><span>' + from + '</span><span class="one">' + note + '</span><span>' + md(UPDATED) + '</span></div>';
 }
 
@@ -221,13 +221,15 @@ function drawEvent() {
   const pool = DATA.filter(d => d.cp && !ADULT.includes(d.t));
   const near = d => gap(d) <= 0.25;   // 행사 상품은 예산 ±25% 안일 때만 먼저
   const evs = pool.filter(d => isEv(d) && near(d)).sort((a, b) => gap(a) - gap(b));
-  const rest = pool.filter(d => !evs.includes(d)).sort((a, b) => gap(a) - gap(b));
-  const list = evs.concat(rest).slice(0, 3);
+  const rest = pool.filter(d => !evs.includes(d) && ref(d) && ref(d) > d.cp).sort((a, b) => gap(a) - gap(b));
+  // 순서: 할인 있는 크리스마스 세트 -> 할인 있는 다른 세트 -> 할인 정보 없는 크리스마스 세트
+  const hasSave = d => ref(d) && ref(d) > d.cp;
+  const list = evs.filter(hasSave).concat(rest, evs.filter(d => !hasSave(d))).slice(0, 3);
   $('xlist').innerHTML = list.map(d => {
     const r = ref(d), save = r && r > d.cp ? r - d.cp : 0;
     return '<button type="button" data-m="' + d.m + '">' + im(d, 56) + '<span class="tx"><span class="l1"><span class="nm one">' + esc(nameOnly(d)) + '</span>' +
       (isEv(d) ? '<span class="tg">' + [...ev.title][0] + '</span>' : '') + '</span>' +
-      '<span class="l2 one">' + (save ? '<b>' + won(d.cp) + '</b> · <span class="sv">' + won(save) + ' 싸게</span>' : '<b>' + won(d.cp) + '</b>') + '</span></span></button>';
+      '<span class="l2 one">' + '<b>' + won(d.cp) + '</b>' + (save ? ' · <span class="sv">' + won(save) + ' 싸게</span>' : (isEv(d) ? ' · <span class="tg">크리스마스 한정 세트</span>' : '')) + '</span></span></button>';
   }).join('');
   $('xlist').querySelectorAll('button').forEach(b => b.onclick = () => { pick(b.dataset.m); $('card').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   $('budgets').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === budget)));
