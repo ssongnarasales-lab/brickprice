@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>말해봐 영어 스피드 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1b1440);--ink:light-dark(#1d1a2f,#fff7d6);--card:light-dark(#fff,#2a2160);--sub:light-dark(#5a5470,#c9c2ee);--soft:light-dark(#fff6d1,#352b78);--acc:#ff5a5f;--ok:#1fb36b;--blue:#3d5afe}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Jua',system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.05;font-weight:400}
+button,input,select{font:inherit;font-size:17px;color:inherit}
+button{cursor:pointer;border:0;border-radius:16px;min-height:48px;padding:0 20px;background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{margin-bottom:18px}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:6px 0 0;color:var(--sub)}
+.stage{background:var(--card);border-radius:28px;padding:22px;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.setup{display:grid;gap:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chip{background:transparent;color:var(--ink);border:3px solid var(--ink);border-radius:999px;min-height:46px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card)}
+label.t{font-size:15px;color:var(--sub);display:block;margin-bottom:6px}
+input[type=text],select{border:3px solid var(--ink);border-radius:14px;min-height:46px;padding:0 12px;background:transparent}
+input[type=text]{width:180px}
+select{background:var(--card)}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:260px;overflow:auto;padding:2px}
+.cardgrid button{background:var(--soft);color:var(--ink);text-align:left;font-size:15px;line-height:1.3;padding:8px 10px;border:3px solid transparent}
+.cardgrid button b{font-family:'Fredoka',sans-serif;color:var(--acc);margin-right:4px}
+.cardgrid button[aria-pressed=true]{border-color:var(--acc)}
+.go{background:var(--acc);color:#fff;font-size:22px;min-height:60px;width:100%}
+.note{color:var(--sub);font-size:14px;margin:0}
+</style>
+<div class="wrap">
+<header>
+  <h1>말해봐! 영어 스피드 게임</h1>
+  <p>구름산 원정대 영어 카드 32장 · 한글 문장을 보고 영어로 말해요. 같은 표현을 조금씩 바꿔 가며 반복해요</p>
+</header>
+
+<section class="stage">
+  <div class="setup" id="setup">
+    <div>
+      <label class="t">누가 할까요?</label>
+      <div class="row" id="players"></div>
+      <div class="row" style="margin-top:8px"><input type="text" id="newName" placeholder="다른 이름" maxlength="10"><button class="ghost chip" id="addName">추가</button></div>
+    </div>
+    <div>
+      <label class="t">어떻게 할까요?</label>
+      <div class="row" id="modes"></div>
+    </div>
+    <div id="pickBox" class="hide">
+      <label class="t">연습할 카드를 고르세요 (여러 장 가능)</label>
+      <div class="cardgrid" id="cardgrid"></div>
+    </div>
+    <div class="row">
+      <div><label class="t">카드 수</label><select id="count"><option value="1">1장 (5문장)</option><option value="2" selected>2장 (10문장)</option><option value="4">4장 (20문장)</option></select></div>
+      <div><label class="t">제한 시간</label><select id="limit"><option value="10">10초</option><option value="15" selected>15초</option><option value="20">20초</option></select></div>
+    </div>
+    <button class="go" id="start">시작! (마이크 켜기)</button>
+    <p class="note" id="micNote" style="text-align:center">마이크 준비 중…</p>
+  </div>
+
+<style>
+.play{display:grid;gap:12px;text-align:center}
+.top{display:flex;justify-content:space-between;color:var(--sub);font-size:16px;gap:8px}
+.tag{display:inline-block;background:var(--soft);border-radius:99px;padding:2px 12px;font-size:15px;color:var(--ink)}
+.tag.tw{background:var(--blue);color:#fff}
+.kor{font-size:clamp(34px,8vw,60px);line-height:1.2;margin:8px 0 0;word-break:keep-all}
+.keys{display:flex;gap:8px;justify-content:center;min-height:22px}
+.keys i{width:18px;height:18px;border-radius:50%;border:3px solid var(--sub)}
+.keys i.on{background:var(--ok);border-color:var(--ok)}
+.bar{height:16px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ok);transition:width .1s linear}
+.bar i.warn{background:var(--acc)}
+.clock{font:700 44px/1 'Fredoka',sans-serif}
+.heard{min-height:30px;font-family:'Fredoka',sans-serif;font-size:20px;color:var(--sub)}
+.res{font-family:'Fredoka',sans-serif;font-size:clamp(22px,5vw,30px);min-height:40px;line-height:1.25}
+.res.ok{color:var(--ok)}.res.no{color:var(--acc)}
+.mic{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);justify-content:center;flex-wrap:wrap}
+.dot{width:12px;height:12px;border-radius:50%;background:#aaa}
+.dot.on{background:var(--acc);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.typer{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.typer input{width:min(320px,100%);text-align:center}
+.ghost{background:transparent;color:var(--ink);border:3px solid var(--ink)}
+</style>
+  <div class="play hide" id="play">
+    <div class="top"><span id="who"></span><span id="qn"></span></div>
+    <div><span class="tag" id="tag"></span></div>
+    <div class="kor" id="kor"></div>
+    <div class="keys" id="keys" title="맞힌 핵심 단어"></div>
+    <div class="bar"><i id="barI"></i></div>
+    <div class="clock" id="clock">0.0초</div>
+    <div class="heard" id="heard"></div>
+    <div class="res" id="res"></div>
+    <div class="mic"><span class="dot" id="dot"></span><span id="micTxt">듣는 중</span><button class="ghost hide" id="micAgain" style="min-height:40px">마이크 다시 켜기</button><button class="ghost" id="hintBtn" style="min-height:40px">첫 단어 힌트</button></div>
+    <form class="typer" id="typer"><input type="text" id="typeIn" placeholder="말이 안 되면 여기 입력" autocomplete="off" autocapitalize="off"><button>확인</button><button type="button" class="ghost" id="skip">패스</button></form>
+  </div>
+
+<style>
+.done{text-align:center;display:grid;gap:12px}
+.big{font:700 clamp(56px,12vw,96px)/1 'Fredoka',sans-serif;color:var(--acc)}
+.log{display:grid;gap:6px;text-align:left;max-width:640px;margin:0 auto;width:100%}
+.log div{display:grid;grid-template-columns:minmax(0,1fr) 64px 48px;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--soft)}
+.log b{display:block;font-family:'Fredoka',sans-serif;font-weight:500}
+.log small{color:var(--sub);font-size:14px}
+.log .x{color:var(--acc)}
+.log button{min-height:44px;padding:0;background:transparent;color:var(--ink);border:2px solid var(--ink);font-size:18px}
+</style>
+  <div class="done hide" id="done">
+    <h2 style="font-size:32px" id="doneTitle"></h2>
+    <div class="big" id="avg"></div>
+    <div class="note" id="doneSub" style="font-size:17px"></div>
+    <div class="log" id="log"></div>
+    <p class="note" id="ttsNote"></p>
+    <div class="row" style="justify-content:center"><button class="go" style="width:auto" id="again">한 번 더!</button><button class="ghost" id="home">처음으로</button></div>
+  </div>
+</section>
+</div>
+
+<style>
+.rank{margin-top:22px}
+.rank h2{font-size:32px;margin-bottom:10px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.board{display:grid;gap:8px}
+.board div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:10px 14px}
+.board .n{font:700 24px 'Fredoka',sans-serif;text-align:center}
+.board .s{font:700 22px 'Fredoka',sans-serif;color:var(--acc);text-align:right}
+.board small{display:block;color:var(--sub);font-size:14px}
+.board .first{outline:4px solid var(--acc)}
+</style>
+<div class="wrap rank" style="padding-top:0">
+  <h2>🏆 랭킹</h2>
+  <div class="tabs" id="rtabs"></div>
+  <div class="board" id="board"><p class="note">기록을 불러오는 중…</p></div>
+  <p class="note" style="margin-top:10px">순위 = 한 문장당 평균 초 (빠를수록 1등). 못 맞힌 문장은 제한 시간 + 3초로 계산해요. 같은 방식·같은 문장 수끼리 비교해요. 기록은 이 폰(브라우저)에 저장돼요. 핵심 단어가 다 들리면 정답이에요(룰북의 "아이는 핵심 단어가 맞으면 통과"와 같은 기준).</p>
+</div>
+
+<script>
+{
+/* 카드 32장: 첫 줄 = 카드 원래 문장, 나머지 = 바꿔 말하기. [한글, 영어 예시, 핵심 단어(; 그룹, | 또는)] */
+const CARDS=[
+[['어제 축구를 했어요.','I played soccer yesterday.','played;soccer|football;yesterday'],['어제 야구를 했어요.','I played baseball yesterday.','played;baseball;yesterday'],['어제 게임을 했어요.','I played games yesterday.','played;game;yesterday'],['오늘 축구를 했어요.','I played soccer today.','played;soccer|football;today'],['어제 친구랑 축구를 했어요.','I played soccer with my friend yesterday.','played;soccer|football;friend;yesterday']],
+[['지금 몇 시예요?','What time is it now?','what time|whats the time'],['거기는 몇 시예요?','What time is it there?','what time;there'],['몇 시에 일어나요?','What time do you get up?','what time;get up|wake up|getup'],['몇 시에 자요?','What time do you go to bed?','what time;bed|sleep'],['우리 몇 시에 만날까?','What time should we meet?','what time;meet']],
+[['이거 얼마예요?','How much is this?','how much;this|it'],['이 모자 얼마예요?','How much is this hat?','how much;hat'],['이 가방 얼마예요?','How much is this bag?','how much;bag'],['저거 얼마예요?','How much is that?','how much;that'],['이 신발 얼마예요?','How much are these shoes?','how much;shoe']],
+[['나는 수학을 제일 좋아해요.','Math is my favorite subject.','math;favorite|most|best'],['나는 영어를 제일 좋아해요.','English is my favorite subject.','english;favorite|most|best'],['나는 과학을 제일 좋아해요.','Science is my favorite subject.','science;favorite|most|best'],['나는 빨간색을 제일 좋아해요.','Red is my favorite color.','red;favorite|most|best'],['나는 사과를 제일 좋아해요.','Apples are my favorite fruit.','apple;favorite|most|best']],
+[['같이 놀래?','Do you want to play together?','play;together|with me'],['같이 축구할래?','Do you want to play soccer together?','play;soccer|football'],['같이 점심 먹을래?','Do you want to have lunch together?','lunch;together|with me'],['같이 갈래?','Do you want to go together?','go;together|with me'],['같이 게임할래?','Do you want to play a game together?','play;game']],
+[['내일 비가 올 거예요.','It will rain tomorrow.','rain|rainy;tomorrow'],['내일 눈이 올 거예요.','It will snow tomorrow.','snow|snowy;tomorrow'],['오늘 비가 와요.','It\'s raining today.','rain|raining|rainy;today'],['내일은 맑을 거예요.','It will be sunny tomorrow.','sunny|clear;tomorrow'],['내일은 추울 거예요.','It will be cold tomorrow.','cold;tomorrow']],
+[['나는 커서 의사가 되고 싶어요.','I want to be a doctor when I grow up.','want|wanna;doctor'],['나는 커서 선생님이 되고 싶어요.','I want to be a teacher when I grow up.','want|wanna;teacher'],['나는 커서 축구 선수가 되고 싶어요.','I want to be a soccer player when I grow up.','want|wanna;soccer player|football player'],['나는 커서 과학자가 되고 싶어요.','I want to be a scientist when I grow up.','want|wanna;scientist'],['나는 커서 요리사가 되고 싶어요.','I want to be a chef when I grow up.','want|wanna;chef|cook']],
+[['좀 도와줄 수 있어요?','Can you help me?','help'],['이것 좀 도와줄 수 있어요?','Can you help me with this?','help;this'],['숙제 좀 도와줄 수 있어요?','Can you help me with my homework?','help;homework'],['제가 도와줄까요?','Can I help you?','help you|need help|i help'],['짐 좀 들어 줄 수 있어요?','Can you carry this for me?','carry']],
+[['우리 가족은 네 명이에요.','There are four people in my family.','four|4;family'],['우리 가족은 세 명이에요.','There are three people in my family.','three|3;family'],['우리 가족은 다섯 명이에요.','There are five people in my family.','five|5;family'],['우리 반은 25명이에요.','There are 25 students in my class.','25|twenty five;class'],['우리 팀은 열한 명이에요.','There are eleven players on my team.','eleven|11;team']],
+[['주말에 뭐 했어요?','What did you do on the weekend?','what did you do;weekend'],['어제 뭐 했어요?','What did you do yesterday?','what did you do;yesterday'],['방학 때 뭐 했어요?','What did you do during vacation?','what did you do;vacation|holiday|break'],['오늘 학교에서 뭐 했어요?','What did you do at school today?','what did you do;school'],['주말에 뭐 할 거예요?','What are you going to do this weekend?','what;going to|gonna|will|plan;weekend']],
+[['나는 매일 아침 7시에 일어나요.','I get up at seven every morning.','get up|wake up|getup;seven|7;morning'],['나는 매일 아침 6시에 일어나요.','I get up at six every morning.','get up|wake up|getup;six|6;morning'],['나는 매일 밤 9시에 자요.','I go to bed at nine every night.','bed|sleep;nine|9;night'],['나는 매일 아침을 먹어요.','I eat breakfast every morning.','breakfast;every'],['나는 매일 이를 닦아요.','I brush my teeth every day.','brush;teeth;every']],
+[['학교까지 걸어서 10분 걸려요.','It takes ten minutes to walk to school.','ten|10;minute;school'],['집까지 걸어서 5분 걸려요.','It takes five minutes to walk home.','five|5;minute;home'],['학교까지 버스로 20분 걸려요.','It takes twenty minutes to school by bus.','twenty|20;minute;bus'],['학원까지 걸어서 15분 걸려요.','It takes fifteen minutes to walk to the academy.','fifteen|15;minute;academy|hagwon|class'],['공원까지 자전거로 10분 걸려요.','It takes ten minutes to the park by bike.','ten|10;minute;bike|bicycle']],
+[['너는 어떤 음식을 좋아해?','What food do you like?','what;food;like'],['너는 어떤 운동을 좋아해?','What sport do you like?','what;sport;like'],['너는 어떤 동물을 좋아해?','What animal do you like?','what;animal;like'],['너는 어떤 색깔을 좋아해?','What color do you like?','what;color|colour;like'],['너는 어떤 게임을 좋아해?','What game do you like?','what;game;like']],
+[['나는 피자를 먹고 싶어요.','I want to eat pizza.','want|wanna|like;pizza'],['나는 치킨을 먹고 싶어요.','I want to eat chicken.','want|wanna|like;chicken'],['나는 아이스크림을 먹고 싶어요.','I want to eat ice cream.','want|wanna|like;ice cream|icecream'],['나는 물을 마시고 싶어요.','I want to drink water.','want|wanna|like;drink;water'],['나는 집에 가고 싶어요.','I want to go home.','want|wanna;go home|go to home|go back home']],
+[['이 책은 정말 재미있어요.','This book is really interesting.','book;interesting|fun|funny'],['이 게임은 정말 재미있어요.','This game is really fun.','game;interesting|fun|funny'],['이 영화는 정말 재미있어요.','This movie is really fun.','movie|film;interesting|fun|funny'],['이 책은 정말 지루해요.','This book is really boring.','book;boring'],['이 문제는 정말 어려워요.','This question is really hard.','question|problem;hard|difficult']],
+[['창문 좀 열어 줄래요?','Can you open the window?','open;window'],['문 좀 열어 줄래요?','Can you open the door?','open;door'],['창문 좀 닫아 줄래요?','Can you close the window?','close|shut;window'],['불 좀 꺼 줄래요?','Can you turn off the light?','turn off|switch off;light'],['불 좀 켜 줄래요?','Can you turn on the light?','turn on|switch on;light']],
+[['나는 수영을 할 줄 알아요.','I can swim.','can|know how to;swim'],['나는 자전거를 탈 줄 알아요.','I can ride a bike.','ride;bike|bicycle'],['나는 피아노를 칠 줄 알아요.','I can play the piano.','play;piano'],['나는 줄넘기를 할 줄 알아요.','I can jump rope.','jump rope|skip rope|jump the rope|jumprope|jumping rope'],['나는 수영을 못해요.','I can\'t swim.','cant|cannot|can not|dont know how;swim']],
+[['오늘은 너무 피곤해요.','I\'m so tired today.','tired;today'],['오늘은 너무 배고파요.','I\'m so hungry today.','hungry;today'],['지금 너무 졸려요.','I\'m so sleepy now.','sleepy'],['오늘은 너무 신나요!','I\'m so excited today!','excited;today'],['지금 너무 목말라요.','I\'m so thirsty now.','thirsty']],
+[['내 생일은 5월 5일이에요.','My birthday is May 5th.','birthday;may;5|5th|five|fifth'],['내 생일은 3월 10일이에요.','My birthday is March 10th.','birthday;march;10|10th|ten|tenth'],['엄마 생일은 7월 1일이에요.','My mom\'s birthday is July 1st.','mom|moms|mother|mothers;birthday;july'],['오늘은 12월 25일이에요.','Today is December 25th.','today;december;25|25th|twenty five|twenty fifth'],['네 생일은 언제야?','When is your birthday?','when;birthday']],
+[['숙제 다 했어요?','Did you finish your homework?','finish|finished|done;homework'],['점심 다 먹었어요?','Did you finish your lunch?','finish|finished|done|eat|ate;lunch'],['방 청소 다 했어요?','Did you clean your room?','clean|cleaned;room'],['준비 다 됐어요?','Are you ready?','ready'],['책 다 읽었어요?','Did you finish the book?','finish|finished|read;book']],
+[['나는 영어를 더 잘하고 싶어요.','I want to speak English better.','want|wanna;english;better'],['나는 축구를 더 잘하고 싶어요.','I want to play soccer better.','want|wanna;soccer|football;better'],['나는 수학을 더 잘하고 싶어요.','I want to be better at math.','want|wanna;math;better'],['나는 그림을 더 잘 그리고 싶어요.','I want to draw better.','want|wanna;draw;better'],['나는 더 빨리 달리고 싶어요.','I want to run faster.','want|wanna;run;faster']],
+[['우리 내일 공원에서 만나자.','Let\'s meet at the park tomorrow.','lets meet|let us meet;park;tomorrow'],['우리 학교 앞에서 만나자.','Let\'s meet in front of the school.','lets meet|let us meet;school'],['우리 오늘 놀이터에서 만나자.','Let\'s meet at the playground today.','lets meet|let us meet;playground;today'],['우리 3시에 만나자.','Let\'s meet at three.','lets meet|let us meet;three|3'],['우리 내일 공원에 가자.','Let\'s go to the park tomorrow.','lets go|let us go;park;tomorrow']],
+[['길을 잃어버렸어요.','I\'m lost.','lost'],['가방을 잃어버렸어요.','I lost my bag.','lost;bag'],['우산을 잃어버렸어요.','I lost my umbrella.','lost;umbrella'],['열쇠를 잃어버렸어요.','I lost my key.','lost;key'],['엄마를 못 찾겠어요.','I can\'t find my mom.','cant find|lost|cannot find;mom|mother|mommy']],
+[['이 버스 서울역에 가요?','Does this bus go to Seoul Station?','bus;seoul station'],['이 기차 부산에 가요?','Does this train go to Busan?','train;busan'],['이 버스 공항에 가요?','Does this bus go to the airport?','bus;airport'],['이 지하철 강남역에 가요?','Does this subway go to Gangnam Station?','subway|metro|train;gangnam'],['다음 역은 어디예요?','What is the next station?','next;station|stop']],
+[['물 한 잔 주세요.','A glass of water, please.','glass|cup|some;water'],['우유 한 잔 주세요.','A glass of milk, please.','glass|cup|some;milk'],['주스 한 잔 주세요.','A glass of juice, please.','glass|cup|some;juice'],['물 두 잔 주세요.','Two glasses of water, please.','two|2;water'],['피자 한 조각 주세요.','A slice of pizza, please.','slice|piece;pizza']],
+[['나는 여동생이 한 명 있어요.','I have a younger sister.','have;sister'],['나는 남동생이 한 명 있어요.','I have a younger brother.','have;younger|little|baby;brother'],['나는 형이 한 명 있어요.','I have an older brother.','have;older|big|elder;brother'],['나는 강아지가 한 마리 있어요.','I have a dog.','have;dog|puppy'],['나는 형제가 없어요.','I don\'t have any brothers or sisters.','dont have|have no|no;brother|sister|sibling']],
+[['어디 가는 길이에요?','Where are you going?','where;going|headed|go'],['어디 살아요?','Where do you live?','where;live'],['어디에서 왔어요?','Where are you from?','where;from'],['어제 어디 갔어요?','Where did you go yesterday?','where;go|went;yesterday'],['지금 어디예요?','Where are you now?','where;now']],
+[['그거 좋은 생각이에요!','That\'s a good idea!','good|great|nice;idea'],['그거 나쁜 생각이에요.','That\'s a bad idea.','bad;idea'],['나한테 좋은 생각이 있어요!','I have a good idea!','have;good|great;idea'],['정말 잘했어!','Good job!','good job|great job|well done|nice job'],['그거 멋지다!','That\'s cool!','cool|awesome|amazing|great']],
+[['다음에 또 봐요.','See you next time.','see you'],['내일 봐요.','See you tomorrow.','see you;tomorrow'],['월요일에 봐요.','See you on Monday.','see you;monday'],['학교에서 봐요.','See you at school.','see you;school'],['좋은 하루 보내요!','Have a nice day!','have;nice|good|great;day']],
+[['늦어서 미안해요.','Sorry I\'m late.','sorry;late'],['기다리게 해서 미안해요.','Sorry to keep you waiting.','sorry;wait|waiting'],['도와줘서 고마워요.','Thank you for helping me.','thank;help|helping'],['와 줘서 고마워요.','Thanks for coming.','thank;coming|come'],['괜찮아요.','That\'s okay.','okay|ok|alright|all right|fine']],
+[['화장실이 어디예요?','Where is the bathroom?','where;bathroom|restroom|toilet|washroom'],['도서관이 어디예요?','Where is the library?','where;library'],['출구가 어디예요?','Where is the exit?','where;exit'],['엘리베이터가 어디예요?','Where is the elevator?','where;elevator|lift'],['편의점이 어디예요?','Where is the convenience store?','where;convenience store|store|mart']],
+[['만나서 반가워요.','Nice to meet you.','nice|glad|good|happy|pleased;meet'],['다시 만나서 반가워요.','Nice to see you again.','nice|glad|good|happy;see|meet;again'],['이름이 뭐예요?','What\'s your name?','what|whats;name'],['몇 살이에요?','How old are you?','how old'],['잘 지냈어요?','How are you?','how are you|how have you been|how you doing|how are you doing|how is it going']]
+];
+const MODES=[['mix','카드 섞어서'],['pick','카드 골라서'],['base','원래 문장만']];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let S=Object.assign({players:['아빠','아들'],name:'아들',mode:'mix',picked:[0]},store.get('speakgame2',{}));
+const save=()=>{store.set('speakgame2',{players:S.players,name:S.name,mode:S.mode,picked:S.picked});};
+
+function drawSetup(){
+  $('players').innerHTML=S.players.map(p=>`<button class="chip" aria-pressed="${p===S.name}" data-p="${esc(p)}">${esc(p)}</button>`).join('');
+  $('modes').innerHTML=MODES.map(([k,l])=>`<button class="chip" aria-pressed="${k===S.mode}" data-m="${k}">${l}</button>`).join('');
+  $('cardgrid').innerHTML=CARDS.map((c,i)=>`<button aria-pressed="${S.picked.includes(i)}" data-i="${i}"><b>${i+1}</b>${esc(c[0][0])}</button>`).join('');
+  $('pickBox').classList.toggle('hide',S.mode!=='pick');
+  $('count').parentElement.classList.toggle('hide',S.mode==='pick');
+  $('count').options[0].text=S.mode==='base'?'5문장':'1장 (5문장)';$('count').options[1].text=S.mode==='base'?'10문장':'2장 (10문장)';$('count').options[2].text=S.mode==='base'?'20문장':'4장 (20문장)';
+}
+$('players').onclick=e=>{const b=e.target.closest('[data-p]');if(b){S.name=b.dataset.p;save();drawSetup()}};
+$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b){S.mode=b.dataset.m;save();drawSetup()}};
+$('cardgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;S.picked=S.picked.includes(i)?S.picked.filter(x=>x!==i):[...S.picked,i].sort((a,b)=>a-b);save();drawSetup()};
+$('addName').onclick=()=>{const v=$('newName').value.trim();if(!v)return;if(!S.players.includes(v))S.players.push(v);S.name=v;$('newName').value='';save();drawSetup()};
+
+/* ---------- speech ---------- */
+let native=null,want=false,onText=()=>{};
+const setMic=on=>{$('dot').classList.toggle('on',on);$('micTxt').textContent=on?'듣는 중':'마이크 꺼짐';$('micAgain').classList.toggle('hide',on||!G||G.stop)};
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(R){
+  native=new R();native.lang='en-US';native.continuous=true;native.interimResults=true;native.maxAlternatives=1;
+  native.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)onText(e.results[i][0].transcript,e.results[i].isFinal)};
+  native.onstart=()=>setMic(true);
+  native.onend=()=>{setMic(false);if(want&&G&&!G.stop)setTimeout(()=>{try{native.start()}catch(e){}},150)};
+  native.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;$('micNote').textContent='마이크가 막혀 있어요. 브라우저 설정에서 마이크를 허용하거나, 입력칸에 쳐서 해 주세요.'}};
+  $('micNote').textContent='시작을 누르면 마이크를 허락해 주세요 (Chrome·Safari)';
+}else $('micNote').textContent='이 브라우저는 음성 인식이 안 돼요 — Chrome이나 Safari로 열어 주세요. 입력칸에 쳐서 할 수도 있어요.';
+function micOn(){want=true;if(native){try{native.start()}catch(e){}}}
+function micOff(){want=false;if(native){try{native.stop()}catch(e){}}return Promise.resolve()}
+$('micAgain').onclick=micOn;
+function say(text){
+  try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+
+/* ---------- matching ---------- */
+const norm=s=>' '+s.toLowerCase().replace(/[’'`]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+const groups=k=>k.split(';').map(g=>g.split('|').map(a=>norm(a).trim()));
+const hasAlt=(h,a)=>[a,a+'s',a+'es'].some(x=>h.includes(' '+x+' '));
+const hitGroups=(text,gs)=>{const h=norm(text);return gs.map(g=>g.some(a=>hasAlt(h,a)))};
+
+/* ---------- game ---------- */
+let G=null,tick=null;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function build(){
+  const idx=CARDS.map((_,i)=>i);
+  if(S.mode==='pick'){const p=S.picked.length?S.picked:[0];return{key:'카드 '+p.map(i=>i+1).join('·')+'번',qs:p.flatMap(i=>CARDS[i].map((q,j)=>({q,c:i,j})))}}
+  const n=+$('count').value;
+  if(S.mode==='base'){const m=n*5;return{key:'원래 문장 '+m+'개',qs:shuffle(idx).slice(0,m).map(i=>({q:CARDS[i][0],c:i,j:0}))}}
+  return{key:'섞어서 '+n*5+'문장',qs:shuffle(idx).slice(0,n).flatMap(i=>CARDS[i].map((q,j)=>({q,c:i,j})))};
+}
+$('start').onclick=()=>{
+  micOn(); // 클릭에서 바로
+  const b=build();
+  G={name:S.name,key:b.key,qs:b.qs,n:b.qs.length,limit:+$('limit').value,i:-1,log:[],stop:false};
+  $('setup').classList.add('hide');$('done').classList.add('hide');$('play').classList.remove('hide');
+  $('who').textContent=G.name+' · '+G.key;
+  next();
+};
+function next(){
+  clearInterval(tick);G.i++;
+  if(G.i>=G.n)return finish();
+  const {q,c,j}=G.qs[G.i];
+  G.cur={ko:q[0],en:q[1],gs:groups(q[2]),got:groups(q[2]).map(()=>false),said:'',t0:performance.now(),done:false};
+  $('qn').textContent=(G.i+1)+' / '+G.n;
+  $('tag').textContent=j?`카드 ${c+1} · 바꿔 말하기 ${j}`:`카드 ${c+1} · 원래 문장`;$('tag').className='tag'+(j?' tw':'');
+  $('kor').textContent=q[0];
+  $('res').textContent='';$('res').className='res';$('heard').textContent='';$('typeIn').value='';
+  drawKeys();tick=setInterval(draw,100);draw();
+}
+function drawKeys(){$('keys').innerHTML=G.cur.got.map(g=>`<i class="${g?'on':''}"></i>`).join('')}
+function draw(){
+  if(!G?.cur||G.cur.done)return;
+  const s=(performance.now()-G.cur.t0)/1000,left=Math.max(0,1-s/G.limit);
+  $('clock').textContent=s.toFixed(1)+'초';
+  $('barI').style.width=(left*100)+'%';$('barI').classList.toggle('warn',left<.3);
+  if(s>=G.limit)resolve(false);
+}
+function check(text){
+  const c=G.cur;const hits=hitGroups(text,c.gs);
+  hits.forEach((h,i)=>{if(h)c.got[i]=true});drawKeys();
+  if(c.got.every(Boolean))resolve(true);
+}
+function resolve(ok,skipped){
+  const c=G.cur;if(!c||c.done)return;c.done=true;clearInterval(tick);
+  const sec=ok?(performance.now()-c.t0)/1000:G.limit+3;
+  G.log.push({ko:c.ko,en:c.en,ok,sec,said:c.said});
+  $('clock').textContent=ok?sec.toFixed(1)+'초':'—';
+  $('res').className='res '+(ok?'ok':'no');
+  $('res').textContent=(ok?'정답! ':(skipped?'패스! ':'시간 끝! '))+c.en;
+  setTimeout(next,ok?1600:2600);
+}
+onText=(text,final)=>{
+  const c=G?.cur;if(!c||c.done||performance.now()-c.t0<300)return;
+  $('heard').textContent='🎤 '+text;
+  if(final)c.said=(c.said+' '+text).trim();
+  check(c.said+' '+(final?'':text));
+};
+$('typer').onsubmit=e=>{e.preventDefault();const c=G?.cur;if(!c||c.done)return;const v=$('typeIn').value;
+  check(v);if(!c.done){$('heard').textContent='✏️ '+v+' — 조금 더!';$('typeIn').select()}};
+$('skip').onclick=()=>resolve(false,true);
+$('hintBtn').onclick=()=>{const c=G?.cur;if(!c||c.done)return;$('heard').textContent='💡 '+c.en.split(' ').slice(0,2).join(' ')+' …'};
+
+async function finish(){
+  G.stop=true;await micOff();setMic(false);
+  const tot=G.log.reduce((s,x)=>s+x.sec,0),avg=tot/G.n,okN=G.log.filter(x=>x.ok).length;
+  $('play').classList.add('hide');$('done').classList.remove('hide');
+  $('doneTitle').textContent=G.name+'의 기록';
+  $('avg').textContent=avg.toFixed(2)+'초';
+  $('doneSub').textContent=`한 문장당 평균 · ${G.n}문장 중 ${okN}개 정답`;
+  $('log').innerHTML=G.log.map((x,i)=>`<div><span>${esc(x.ko)}<b>${esc(x.en)}</b></span><span class="${x.ok?'':'x'}">${x.ok?x.sec.toFixed(1)+'초':'놓침'}</span><button data-say="${i}" aria-label="듣기">🔊</button></div>`).join('');
+  $('ttsNote').textContent='🔊 를 누르면 영어 문장을 들을 수 있어요';
+  const rec={name:G.name,key:G.key,n:G.n,avg:Math.round(avg*100)/100,ok:okN,at:Date.now()};
+  await saveRec(rec);
+  rankKey=rec.key;drawRank();
+  const list=recs.filter(r=>r.key===rec.key).sort((a,b)=>a.avg-b.avg);
+  const place=list.findIndex(r=>r.at===rec.at&&r.name===rec.name)+1;
+  if(place)$('doneSub').textContent+=` · 지금 ${place}등!`;
+}
+$('log').onclick=e=>{const b=e.target.closest('[data-say]');if(b)say(G.log[+b.dataset.say].en)};
+$('again').onclick=()=>$('start').onclick();
+$('home').onclick=()=>{$('done').classList.add('hide');$('setup').classList.remove('hide');G=null};
+
+/* ---------- ranking ---------- */
+let recs=store.get('speakgame2-recs',[]),rankKey=null;
+async function saveRec(rec){recs.push(rec);store.set('speakgame2-recs',recs)}
+function drawRank(){
+  const keys=[...new Set(recs.map(r=>r.key))];
+  if(!rankKey||!keys.includes(rankKey))rankKey=keys[0]||null;
+  $('rtabs').innerHTML=keys.map(k=>`<button class="chip" aria-pressed="${k===rankKey}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
+  if(!rankKey){$('board').innerHTML='<p class="note">아직 기록이 없어요. 첫 1등이 되어 보세요!</p>';return}
+  const list=recs.filter(r=>r.key===rankKey).sort((a,b)=>a.avg-b.avg).slice(0,15);
+  const md=['🥇','🥈','🥉'];
+  $('board').innerHTML=list.map((r,i)=>{const d=new Date(r.at);return `<div class="${i?'':'first'}"><span class="n">${md[i]||i+1}</span><span>${esc(r.name)}<small>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${esc(r.ok)}/${esc(r.n)} 정답</small></span><span class="s">${Number(r.avg).toFixed(2)}초</span></div>`}).join('');
+}
+$('rtabs').onclick=e=>{const b=e.target.closest('[data-k]');if(b){rankKey=b.dataset.k;drawRank()}};
+drawRank();
+drawSetup();
+}
+</script>
+</body>
+</html>
