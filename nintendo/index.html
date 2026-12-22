@@ -34,7 +34,7 @@ input:focus{outline:2px solid #1D4ED8;outline-offset:1px}
 .card{background:#fff;border:1px solid #E4E4DF;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .meta{font-size:13px;color:#5B5B60}
 .card h2{margin:2px 0 0;font-size:18px}
-.price{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;white-space:nowrap}
 .cp{font-size:26px;font-weight:900;letter-spacing:-.5px}.cp.none{color:#6B6B70}
 .ref{font-size:15px;color:#6B6B70;text-decoration:line-through}
 .badge{font-size:15px;font-weight:700;color:#fff;background:#C2410C;border-radius:6px;padding:2px 8px}
@@ -175,7 +175,7 @@ function render() {
     '<div class="hd">' + im(d, 72) + '<div><div class="meta one">' + esc(plat(d)) + ' · ' + esc(d.t) + '</div><h2 class="one">' + esc(short(d)) + '</h2></div></div>' +
     '<div class="price"><span class="cp' + (d.cp ? '' : ' none') + '">' + (d.cp ? won(d.cp) : soldOut(d) ? SO : NF) + '</span>' +
     (!d.cp && lastPrice(d) ? '<span class="last">마지막 ' + won(lastPrice(d)[1]) + ' (' + md(lastPrice(d)[0]) + ')</span>' : '') +
-    (r ? '<span class="ref">' + (retired ? '출시가 ' : '정가 ') + won(r) + '</span>' : '') +
+    (d.cp && r ? '<span class="ref">' + (retired ? '출시가 ' : '정가 ') + won(r) + '</span>' : '') +
     (p !== null && p > 0 ? '<span class="badge">' + dtext(p) + '</span>' : '') + '</div>' +
     '<div><div class="th"><strong>가격 추이</strong><span class="lg one">파랑 쿠팡가 · 점선 ' + (retired ? '출시가' : '정가') + '</span>' +
     '<div class="tabs"><button type="button" data-r="7" aria-pressed="' + (range === 7) + '">1주</button><button type="button" data-r="30" aria-pressed="' + (range === 30) + '">1달</button></div></div>' +
