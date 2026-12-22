@@ -98,6 +98,7 @@ footer strong{color:#17171A}
 <section>
 <h3 class="one">오늘 정가보다 많이 싼 세트</h3>
 <div class="chips themes" id="themes"></div>
+<p class="small one" id="stock" style="margin:0 0 8px"></p>
 <div class="list" id="top"></div>
 </section>
 </main>
@@ -193,6 +194,7 @@ const drop = d => {
 };
 // 어제 대비 표시: 내림 ▼, 오름 ▲, 같음 '어제와 같음', 비교 불가면 표시 없음
 const chg = d => {
+  if (soldOut(d)) return newlySold(d) ? '<span class="dn">오늘 품절</span>' : '';
   const v = drop(d);
   if (v === null) return '';
   if (v > 0) return '<span class="dn">▼' + won(v) + '</span>';
@@ -226,12 +228,22 @@ let theme = '전체';
 const SCI = ["우주", "로켓", "NASA", "나사", "행성", "지구", "화성", "달 ", "망원경", "탐사", "로버", "과학", "셔틀", "위성", "아르테미스", "아폴로", "새턴"], SCI_T = '과학·우주';
 const isSci = d => SCI.some(w => d.n.includes(w));
 const inTheme = d => theme === '전체' || (theme === SCI_T ? isSci(d) : d.t === theme);
+// 바로 전 수집일 (어제 대비 품절 수 계산용)
+const PREV = DATA.reduce((a, d) => { d.h.forEach(x => { if (x[0] < UPDATED && x[0] > a) a = x[0]; }); return a; }, '');
+const priceOn = (d, day) => { const x = d.h.find(y => y[0] === day); return x ? x[1] : null; };
+const dayBefore = s => { const t = new Date(s + 'T00:00:00'); t.setDate(t.getDate() - 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+const newlySold = d => soldOut(d) && d.d === UPDATED && !!priceOn(d, PREV);
+const sold = DATA.filter(soldOut).sort((a, b) => newlySold(b) - newlySold(a) || a.m.localeCompare(b.m));
 function drawTop() {
-  const list = ranked.filter(inTheme).slice(0, 10);
+  const inStock = DATA.filter(d => d.cp && inTheme(d)).length;
+  const so = sold.filter(inTheme), nw = so.filter(newlySold).length;
+  $('stock').innerHTML = '로켓배송 있음 <b>' + inStock + '</b>개 · SOLD OUT <b>' + so.length + '</b>개' + (PREV ? ' (' + (PREV === dayBefore(UPDATED) ? '어제' : md(PREV)) + '보다 ' + (nw ? '+' + nw : '새 품절 없음') + ')' : '');
+  // 전체: 할인 큰 순 10개 / 테마: 그 테마 전부 + 품절 세트까지
+  const list = theme === '전체' ? ranked.slice(0, 10) : ranked.filter(inTheme).concat(so);
   $('top').innerHTML = list.map(d => row(d, theme !== '전체', true)).join(''); bind($('top'));
   $('themes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === theme)));
 }
-['전체'].concat(ranked.some(isSci) ? [SCI_T] : [], [...new Set(ranked.map(d => d.t))]).forEach(n => {
+['전체'].concat(ranked.concat(sold).some(isSci) ? [SCI_T] : [], [...new Set(ranked.concat(sold).map(d => d.t))]).forEach(n => {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
   b.onclick = () => { theme = n; drawTop(); }; $('themes').appendChild(b);
 });
@@ -273,7 +285,7 @@ if (ev) {
   evFirst = $('xlist').querySelector('button') && $('xlist').querySelector('button').dataset.m;
 }
 const KIDT = ["과학·우주", "테크닉", "닌자고", "포켓몬", "마인크래프트", "시티", "프렌즈", "듀플로", "해리포터", "슈퍼마리오", "디즈니", "쥬라기"];
-KIDT.filter(n => n === SCI_T ? ranked.some(isSci) : ranked.some(d => d.t === n)).forEach(n => {
+KIDT.filter(n => n === SCI_T ? ranked.concat(sold).some(isSci) : ranked.concat(sold).some(d => d.t === n)).forEach(n => {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
   b.onclick = () => { theme = n; drawTop(); $('top').parentElement.scrollIntoView({behavior: 'smooth', block: 'start'}); };
   $('chips').appendChild(b);
