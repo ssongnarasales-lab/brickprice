@@ -176,7 +176,7 @@ function render() {
     '<div><div class="th"><strong>가격 추이</strong><span class="lg one">파랑 쿠팡가 · 점선 ' + (retired ? '출시가' : '정가') + '</span>' +
     '<div class="tabs"><button type="button" data-r="7" aria-pressed="' + (range === 7) + '">1주</button><button type="button" data-r="30" aria-pressed="' + (range === 30) + '">1달</button></div></div>' +
     chart(d) + '</div>' +
-    (d.cp && d.url ? '<a class="btn" data-goatcounter-click="coupang-' + d.m + '" data-goatcounter-title="' + esc(short(d)) + '" href="' + esc(d.url) + '" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 지금 가격 보기</a>' : '') +
+    (d.url ? '<a class="btn" data-goatcounter-click="coupang-' + d.m + '" data-goatcounter-title="' + esc(short(d)) + '" href="' + esc(d.url) + '" target="_blank" rel="sponsored nofollow noopener">' + (d.cp ? '쿠팡에서 지금 가격 보기' : '쿠팡에서 재고 확인하기') + '</a>' : '') +
     '<p class="small one">' + md(d.d || UPDATED) + ' 수집 기준 · 실제 가격은 쿠팡에서 확인</p>';
   $('card').querySelectorAll('.tabs button').forEach(b => b.onclick = () => { range = +b.dataset.r; render(); });
 }
