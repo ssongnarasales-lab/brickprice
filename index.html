@@ -331,8 +331,8 @@ function drawGift() {
   // 3개가 찰 때까지 단계별로 조건을 넓힘. 나이는 끝까지 지킴
   const steps = [
     [inStock.filter(d => d.cp <= B && ageFit(d, r) && likeFit(d)).sort(byPick), 0],
-    [sold.filter(d => lastPrice(d)[1] <= B && ageFit(d, r) && likeFit(d)).sort(bySold), 0],
     [inStock.filter(d => d.cp <= B2 && ageFit(d, r) && likeFit(d)).sort(byPick), 1],
+    [sold.filter(d => lastPrice(d)[1] <= B && ageFit(d, r) && likeFit(d)).sort(bySold), 0],
     [inStock.filter(d => d.cp <= B && ageFit(d, r)).sort(byPick), 1],
     [inStock.filter(d => d.cp <= B2 && ageFit(d, r)).sort(byPick), 1],
     [inStock.filter(d => ageFit(d, r)).sort((a, b) => a.cp - b.cp), 1],
