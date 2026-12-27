@@ -320,15 +320,21 @@ function drawGift() {
   const r = G_AGE[gA], B = G_BUD[gB][1];
   const pool = DATA.filter(d => d.cp && d.cp <= B && ageFit(d, r) && G_LIKE[gL][1](d));
   const pct = d => (ref(d) && ref(d) > d.cp) ? (ref(d) - d.cp) / ref(d) : -1;
-  const list = pool.sort((a, b) => pct(b) - pct(a) || b.cp - a.cp).slice(0, 3);
+  let list = pool.sort((a, b) => pct(b) - pct(a) || b.cp - a.cp).slice(0, 3);
+  // 3개가 안 되면 품절 세트(마지막 가격이 예산 안)로 채움. 최근까지 있던 것부터
+  const nIn = list.length;
+  if (list.length < 3) list = list.concat(DATA.filter(d => soldOut(d) && lastPrice(d)[1] <= B && ageFit(d, r) && G_LIKE[gL][1](d))
+    .sort((a, b) => lastPrice(b)[0].localeCompare(lastPrice(a)[0])).slice(0, 3 - list.length));
   $('gList').innerHTML = list.map(d => {
+    if (!d.cp) return '<button type="button" data-m="' + d.m + '">' + im(d, 56) + '<span class="tx"><span class="l1"><span class="nm one">' + esc(nameOnly(d)) + '</span></span>' +
+      '<span class="l2 one">' + esc(d.al.replace('+', '세+')) + ' · ' + SO + ' 마지막 ' + won(lastPrice(d)[1]) + '</span></span></button>';
     const rr = ref(d), save = rr && rr > d.cp ? rr - d.cp : 0;
     return '<button type="button" data-m="' + d.m + '">' + im(d, 56) + '<span class="tx"><span class="l1"><span class="nm one">' + esc(nameOnly(d)) + '</span></span>' +
       '<span class="l2 one">' + esc(d.al.replace('+', '세+')) + ' · <b>' + won(d.cp) + '</b>' + (save ? ' · <span class="sv">' + won(save) + ' 싸게</span>' : '') + '</span></span></button>';
   }).join('');
   $('gList').hidden = !list.length;
   $('gNote').textContent = !list.length ? '지금 로켓배송으로 살 수 있는 세트 중엔 맞는 게 없어요. 예산이나 좋아하는 걸 바꿔 보세요.'
-    : list.length < 3 ? '조건에 맞는 세트가 ' + list.length + '개뿐이에요.' : '나이는 레고 박스 기준 · 로켓배송만';
+    : list.length < 3 ? '조건에 맞는 세트가 ' + list.length + '개뿐이에요.' : nIn < 3 ? '로켓배송 재고가 있는 건 ' + nIn + '개예요 · 품절은 쿠팡에서 재고를 확인하세요' : '나이는 레고 박스 기준 · 로켓배송만';
   $('gList').querySelectorAll('button').forEach(b => b.onclick = () => { pick(b.dataset.m); $('card').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   [['gAge', gA], ['gLike', gL], ['gBud', gB]].forEach(([id, v]) => $(id).querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === v))));
 }
