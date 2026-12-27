@@ -87,7 +87,8 @@ footer strong{color:#17171A}
 <section class="ev" id="gift">
 <h3 class="one">조카 레고 선물 고르기</h3>
 <p class="gq">받는 아이가 몇 살인가요?</p><div class="chips opts" id="gAge"></div>
-<p class="gq">좋아하는 건요?</p><div class="chips opts" id="gLike"></div>
+<p class="gq">남자아이인가요, 여자아이인가요?</p><div class="chips opts" id="gSex"></div>
+<p class="gq">좋아하는 건요? <span class="small">(여러 개 골라도 돼요)</span></p><div class="chips opts" id="gLike"></div>
 <p class="gq">예산은요?</p><div class="chips opts" id="gBud"></div>
 <div class="list" id="gList"></div>
 <p class="small" id="gNote" style="margin-top:6px"></p>
@@ -314,31 +315,48 @@ const G_LIKE = [
   ['우주·과학', d => isSci(d)],
 ];
 const G_BUD = [['3만원까지', 30000], ['5만원까지', 50000], ['10만원까지', 100000], ['상관없음', 1e9]];
-let gA = 2, gL = 0, gB = 1;
+const G_SEX = [['남자아이'], ['여자아이'], ['상관없음']];
+let gA = 2, gS = 2, gL = new Set(), gB = 1;
 const ageFit = (d, r) => typeof d.a === 'number' && (r[1] >= 18 ? d.a >= 14 : d.a <= r[2] && d.a >= r[1] - 3);
+const likeFit = d => !gL.size || [...gL].some(i => G_LIKE[i][1](d));
+// 성별은 거르지 않고 순서만: 고른 쪽 아이들이 많이 고르는 테마를 앞으로
+const SEX_LIKE = [[1, 2, 5], [3, 4], []];
+const sexFit = d => SEX_LIKE[gS].some(i => G_LIKE[i][1](d)) ? 1 : 0;
 function drawGift() {
-  const r = G_AGE[gA], B = G_BUD[gB][1];
-  const pool = DATA.filter(d => d.cp && d.cp <= B && ageFit(d, r) && G_LIKE[gL][1](d));
+  const r = G_AGE[gA], B = G_BUD[gB][1], B2 = G_BUD[Math.min(gB + 1, G_BUD.length - 1)][1];
   const pct = d => (ref(d) && ref(d) > d.cp) ? (ref(d) - d.cp) / ref(d) : -1;
-  let list = pool.sort((a, b) => pct(b) - pct(a) || b.cp - a.cp).slice(0, 3);
-  // 3개가 안 되면 품절 세트(마지막 가격이 예산 안)로 채움. 최근까지 있던 것부터
-  const nIn = list.length;
-  if (list.length < 3) list = list.concat(DATA.filter(d => soldOut(d) && lastPrice(d)[1] <= B && ageFit(d, r) && G_LIKE[gL][1](d))
-    .sort((a, b) => lastPrice(b)[0].localeCompare(lastPrice(a)[0])).slice(0, 3 - list.length));
+  const byPick = (a, b) => sexFit(b) - sexFit(a) || pct(b) - pct(a) || b.cp - a.cp;
+  const bySold = (a, b) => sexFit(b) - sexFit(a) || lastPrice(b)[0].localeCompare(lastPrice(a)[0]);
+  const inStock = DATA.filter(d => d.cp), sold = DATA.filter(d => soldOut(d));
+  // 3개가 찰 때까지 단계별로 조건을 넓힘. 나이는 끝까지 지킴
+  const steps = [
+    [inStock.filter(d => d.cp <= B && ageFit(d, r) && likeFit(d)).sort(byPick), 0],
+    [sold.filter(d => lastPrice(d)[1] <= B && ageFit(d, r) && likeFit(d)).sort(bySold), 0],
+    [inStock.filter(d => d.cp <= B2 && ageFit(d, r) && likeFit(d)).sort(byPick), 1],
+    [inStock.filter(d => d.cp <= B && ageFit(d, r)).sort(byPick), 1],
+    [inStock.filter(d => d.cp <= B2 && ageFit(d, r)).sort(byPick), 1],
+    [inStock.filter(d => ageFit(d, r)).sort((a, b) => a.cp - b.cp), 1],
+    [sold.filter(d => ageFit(d, r)).sort((a, b) => lastPrice(a)[1] - lastPrice(b)[1]), 1],
+  ];
+  const list = [], wide = new Set();
+  steps.forEach(([arr, w]) => arr.forEach(d => { if (list.length < 3 && !list.includes(d)) { list.push(d); if (w) wide.add(d); } }));
+  const tag = d => wide.has(d) ? ' · <span class="small">조건 넓힘</span>' : '';
   $('gList').innerHTML = list.map(d => {
     if (!d.cp) return '<button type="button" data-m="' + d.m + '">' + im(d, 56) + '<span class="tx"><span class="l1"><span class="nm one">' + esc(nameOnly(d)) + '</span></span>' +
-      '<span class="l2 one">' + esc(d.al.replace('+', '세+')) + ' · ' + SO + ' 마지막 ' + won(lastPrice(d)[1]) + '</span></span></button>';
+      '<span class="l2 one">' + esc(d.al.replace('+', '세+')) + ' · ' + SO + ' 마지막 ' + won(lastPrice(d)[1]) + tag(d) + '</span></span></button>';
     const rr = ref(d), save = rr && rr > d.cp ? rr - d.cp : 0;
     return '<button type="button" data-m="' + d.m + '">' + im(d, 56) + '<span class="tx"><span class="l1"><span class="nm one">' + esc(nameOnly(d)) + '</span></span>' +
-      '<span class="l2 one">' + esc(d.al.replace('+', '세+')) + ' · <b>' + won(d.cp) + '</b>' + (save ? ' · <span class="sv">' + won(save) + ' 싸게</span>' : '') + '</span></span></button>';
+      '<span class="l2 one">' + esc(d.al.replace('+', '세+')) + ' · <b>' + won(d.cp) + '</b>' + (save ? ' · <span class="sv">' + won(save) + ' 싸게</span>' : '') + tag(d) + '</span></span></button>';
   }).join('');
   $('gList').hidden = !list.length;
-  $('gNote').textContent = !list.length ? '지금 로켓배송으로 살 수 있는 세트 중엔 맞는 게 없어요. 예산이나 좋아하는 걸 바꿔 보세요.'
-    : list.length < 3 ? '조건에 맞는 세트가 ' + list.length + '개뿐이에요.' : nIn < 3 ? '로켓배송 재고가 있는 건 ' + nIn + '개예요 · 품절은 쿠팡에서 재고를 확인하세요' : '나이는 레고 박스 기준 · 로켓배송만';
+  const nSold = list.filter(d => !d.cp).length;
+  $('gNote').textContent = (wide.size ? '꼭 맞는 세트가 ' + (list.length - wide.size) + '개라 나머지는 예산·좋아하는 것을 넓혀 골랐어요. ' : '') +
+    (nSold ? '품절은 쿠팡에서 재고를 확인하세요.' : wide.size ? '' : '나이는 레고 박스 기준 · 로켓배송만');
   $('gList').querySelectorAll('button').forEach(b => b.onclick = () => { pick(b.dataset.m); $('card').scrollIntoView({behavior: 'smooth', block: 'start'}); });
-  [['gAge', gA], ['gLike', gL], ['gBud', gB]].forEach(([id, v]) => $(id).querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === v))));
+  [['gAge', i => i === gA], ['gSex', i => i === gS], ['gLike', i => i === 0 ? !gL.size : gL.has(i)], ['gBud', i => i === gB]].forEach(([id, on]) => $(id).querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(on(i)))));
 }
-[['gAge', G_AGE, i => gA = i], ['gLike', G_LIKE, i => gL = i], ['gBud', G_BUD, i => gB = i]].forEach(([id, opts, set]) => opts.forEach((o, i) => {
+const toggleLike = i => { if (i === 0) gL.clear(); else gL.has(i) ? gL.delete(i) : gL.add(i); };
+[['gAge', G_AGE, i => gA = i], ['gSex', G_SEX, i => gS = i], ['gLike', G_LIKE, toggleLike], ['gBud', G_BUD, i => gB = i]].forEach(([id, opts, set]) => opts.forEach((o, i) => {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = o[0]; b.onclick = () => { set(i); drawGift(); }; $(id).appendChild(b);
 }));
 drawGift();
