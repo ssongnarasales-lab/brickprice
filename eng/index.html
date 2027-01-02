@@ -45,6 +45,7 @@ select{background:var(--card)}
 <header>
   <h1>말해봐! 영어 스피드 게임</h1>
   <p>구름산 원정대 영어 카드 32장 · 한글 문장을 보고 영어로 말해요. 같은 표현을 조금씩 바꿔 가며 반복해요</p>
+  <p id="news" style="color:var(--ink);font-size:18px"></p>
 </header>
 
 <section class="stage">
@@ -52,7 +53,7 @@ select{background:var(--card)}
     <div>
       <label class="t">누가 할까요?</label>
       <div class="row" id="players"></div>
-      <div class="row" style="margin-top:8px"><input type="text" id="newName" placeholder="다른 이름" maxlength="10"><button class="ghost chip" id="addName">추가</button></div>
+      <div class="row" style="margin-top:8px"><input type="text" id="newName" placeholder="다른 이름 (별명으로)" maxlength="10"><button class="ghost chip" id="addName">추가</button><select id="grade" aria-label="학년"></select></div>
     </div>
     <div>
       <label class="t">어떻게 할까요?</label>
@@ -66,7 +67,7 @@ select{background:var(--card)}
       <div><label class="t">카드 수</label><select id="count"><option value="1">1장 (5문장)</option><option value="2" selected>2장 (10문장)</option><option value="4">4장 (20문장)</option></select></div>
       <div><label class="t">제한 시간</label><select id="limit"><option value="10">10초</option><option value="15" selected>15초</option><option value="20">20초</option></select></div>
     </div>
-    <button class="go" id="start">시작! (마이크 켜기)</button>
+    <button class="go" id="start">🎤 마이크 켜기</button>
     <p class="note" id="micNote" style="text-align:center">마이크 준비 중…</p>
   </div>
 
@@ -96,6 +97,12 @@ select{background:var(--card)}
 </style>
   <div class="play hide" id="play">
     <div class="top"><span id="who"></span><span id="qn"></span></div>
+    <div id="ready" style="display:grid;gap:14px;padding:24px 0">
+      <p id="readyTxt" style="font-size:22px;margin:0">🎤 마이크를 켜는 중이에요…</p>
+      <button class="go" id="goBtn" disabled>▶ 첫 문장 시작</button>
+      <p class="note" style="margin:0">시작을 누르는 순간부터 시간을 재요</p>
+    </div>
+    <div id="qa" style="display:grid;gap:12px">
     <div><span class="tag" id="tag"></span></div>
     <div class="kor" id="kor"></div>
     <div class="keys" id="keys" title="맞힌 핵심 단어"></div>
@@ -103,6 +110,7 @@ select{background:var(--card)}
     <div class="clock" id="clock">0.0초</div>
     <div class="heard" id="heard"></div>
     <div class="res" id="res"></div>
+    </div>
     <div class="mic"><span class="dot" id="dot"></span><span id="micTxt">듣는 중</span><button class="ghost hide" id="micAgain" style="min-height:40px">마이크 다시 켜기</button><button class="ghost" id="hintBtn" style="min-height:40px">첫 단어 힌트</button></div>
     <form class="typer" id="typer"><input type="text" id="typeIn" placeholder="말이 안 되면 여기 입력" autocomplete="off" autocapitalize="off"><button>확인</button><button type="button" class="ghost" id="skip">패스</button></form>
   </div>
@@ -141,9 +149,11 @@ select{background:var(--card)}
 </style>
 <div class="wrap rank" style="padding-top:0">
   <h2>🏆 랭킹</h2>
+  <p class="note" id="online" style="margin-bottom:8px">이 폰에 저장된 기록이에요</p>
   <div class="tabs" id="rtabs"></div>
+  <div class="tabs" id="rgrades"></div>
   <div class="board" id="board"><p class="note">기록을 불러오는 중…</p></div>
-  <p class="note" style="margin-top:10px">순위 = 한 문장당 평균 초 (빠를수록 1등). 못 맞힌 문장은 제한 시간 + 3초로 계산해요. 같은 방식·같은 문장 수끼리 비교해요. 기록은 이 폰(브라우저)에 저장돼요. 핵심 단어가 다 들리면 정답이에요(룰북의 "아이는 핵심 단어가 맞으면 통과"와 같은 기준).</p>
+  <p class="note" style="margin-top:10px">순위 = 한 문장당 평균 초 (빠를수록 1등). 못 맞힌 문장은 제한 시간 + 3초로 계산해요. 같은 방식끼리 비교해요(카드 골라서는 어떤 카드든 한 랭킹). 이름은 실명 말고 별명으로 써 주세요. 핵심 단어가 다 들리면 정답이에요(룰북의 "아이는 핵심 단어가 맞으면 통과"와 같은 기준).</p>
 </div>
 
 <script>
@@ -183,37 +193,72 @@ const CARDS=[
 [['화장실이 어디예요?','Where is the bathroom?','where;bathroom|restroom|toilet|washroom'],['도서관이 어디예요?','Where is the library?','where;library'],['출구가 어디예요?','Where is the exit?','where;exit'],['엘리베이터가 어디예요?','Where is the elevator?','where;elevator|lift'],['편의점이 어디예요?','Where is the convenience store?','where;convenience store|store|mart']],
 [['만나서 반가워요.','Nice to meet you.','nice|glad|good|happy|pleased;meet'],['다시 만나서 반가워요.','Nice to see you again.','nice|glad|good|happy;see|meet;again'],['이름이 뭐예요?','What\'s your name?','what|whats;name'],['몇 살이에요?','How old are you?','how old'],['잘 지냈어요?','How are you?','how are you|how have you been|how you doing|how are you doing|how is it going']]
 ];
-const MODES=[['mix','카드 섞어서'],['pick','카드 골라서'],['base','원래 문장만']];
+/* 매주 새 카드 2장씩 자동으로 열려요 (2026-12-18부터 7일마다). 쉬운 것 → 조금씩 어려운 표현 순서 */
+const NEW=[
+[['이거 입어 봐도 돼요?','Can I try this on?','try;on'],['이 신발 신어 봐도 돼요?','Can I try these shoes on?','try;shoe'],['이거 먹어 봐도 돼요?','Can I try this?','try|taste;this'],['이거 만져 봐도 돼요?','Can I touch this?','touch'],['여기 앉아도 돼요?','Can I sit here?','sit;here']],
+[['배가 아파요.','My stomach hurts.','stomach|tummy|stomachache;hurt|ache|stomachache'],['머리가 아파요.','My head hurts.','head|headache;hurt|ache|headache'],['다리가 아파요.','My leg hurts.','leg;hurt|ache'],['이가 아파요.','My tooth hurts.','tooth|teeth|toothache;hurt|ache|toothache'],['감기에 걸렸어요.','I have a cold.','cold']],
+[['이것 좀 봐!','Look at this!','look;this'],['저것 좀 봐!','Look at that!','look;that'],['하늘 좀 봐!','Look at the sky!','look;sky'],['내 그림 좀 봐!','Look at my drawing!','look;drawing|picture'],['이 소리 좀 들어 봐!','Listen to this!','listen;this']],
+[['어제 뭐 먹었어?','What did you eat yesterday?','what did you eat|what did you have;yesterday'],['점심에 뭐 먹었어?','What did you eat for lunch?','what did you eat|what did you have;lunch'],['아침에 뭐 먹었어?','What did you eat for breakfast?','what did you eat|what did you have;breakfast'],['저녁에 뭐 먹을 거야?','What will you eat for dinner?','what;eat|have;dinner'],['뭐 마시고 싶어?','What do you want to drink?','what;want|wanna|like;drink']],
+[['나는 축구가 좋아. 재미있으니까.','I like soccer because it\'s fun.','like;soccer|football;because'],['나는 여름이 좋아. 수영할 수 있으니까.','I like summer because I can swim.','like;summer;because;swim'],['나는 겨울이 좋아. 눈이 오니까.','I like winter because it snows.','like;winter;because;snow'],['나는 강아지가 좋아. 귀여우니까.','I like puppies because they are cute.','like;dog|puppy|puppies;because;cute'],['나는 당근이 싫어. 맛이 없으니까.','I don\'t like carrots because they taste bad.','dont like|hate;carrot;because']],
+[['나는 축구할 때 행복해.','I\'m happy when I play soccer.','happy;when;soccer|football'],['나는 아이스크림 먹을 때 행복해.','I\'m happy when I eat ice cream.','happy;when;ice cream|icecream'],['나는 지면 슬퍼.','I\'m sad when I lose.','sad;when|if;lose'],['나는 어두우면 무서워.','I\'m scared when it\'s dark.','scared|afraid;when|if;dark'],['나는 여행 갈 때 신나.','I\'m excited when we go on a trip.','excited;when;trip|travel']],
+[['제주도에 가 본 적 있어?','Have you ever been to Jeju?','you ever;jeju'],['눈 본 적 있어?','Have you ever seen snow?','you ever;seen|see;snow'],['말 타 본 적 있어?','Have you ever ridden a horse?','you ever;ride|ridden|rode;horse'],['나는 부산에 가 본 적 있어.','I have been to Busan.','have been|went|ive been;busan'],['나는 고래를 본 적이 없어.','I\'ve never seen a whale.','never;whale']],
+[['축구하는 게 어때?','How about playing soccer?','how about|what about|why dont we|shall we|lets;soccer|football'],['공원에 가는 게 어때?','How about going to the park?','how about|what about|why dont we|shall we|lets;park'],['피자 먹을까?','Shall we eat pizza?','shall we|lets|how about|what about|why dont we;pizza'],['우리 영화 보는 게 어때?','Why don\'t we watch a movie?','why dont we|how about|what about|lets|shall we;movie'],['좀 쉬자.','Let\'s take a break.','lets|how about|shall we;break|rest']],
+[['나는 책을 읽고 있어요.','I\'m reading a book.','reading;book'],['나는 숙제를 하고 있어요.','I\'m doing my homework.','doing;homework'],['나는 TV를 보고 있어요.','I\'m watching TV.','watching;tv|television'],['너 뭐 하고 있어?','What are you doing?','what;doing'],['동생이 자고 있어요.','My brother is sleeping.','brother|sister;sleeping']],
+[['개가 고양이보다 커요.','A dog is bigger than a cat.','bigger;than'],['나는 내 친구보다 키가 커요.','I\'m taller than my friend.','taller;than'],['여름이 봄보다 더워요.','Summer is hotter than spring.','hotter;than'],['수학이 영어보다 쉬워요.','Math is easier than English.','easier;than'],['누가 더 빨라?','Who is faster?','who;faster']],
+[['나 이제 가야 해요.','I have to go now.','have to|need to|must|gotta|got to;go'],['나 숙제해야 해요.','I have to do my homework.','have to|need to|must|gotta|got to;homework'],['손을 씻어야 해요.','You have to wash your hands.','have to|need to|must|should|gotta;wash;hand'],['우리 조용히 해야 해요.','We have to be quiet.','have to|need to|must|should|gotta;quiet'],['나 꼭 가야 해요?','Do I have to go?','do i have to|do i need to|must i;go']],
+[['나는 할머니 댁에 갈 거예요.','I\'m going to visit my grandma.','going to|gonna|will;visit|go;grandma|grandmother|grandmas'],['나는 학교 끝나고 게임할 거예요.','I will play games after school.','will|going to|gonna|ill;play;after school'],['우리 이번 여름에 바다에 갈 거예요.','We\'re going to the beach this summer.','going|will|gonna;beach;summer'],['너 내일 뭐 할 거야?','What will you do tomorrow?','what;will|going to|gonna;tomorrow'],['나중에 전화할게.','I\'ll call you later.','call;later']],
+[['이걸로 할게요.','I\'ll take this one.','take|have|get;this one|this'],['더 작은 거 있어요?','Do you have a smaller one?','have;smaller'],['이거 파란색 있어요?','Do you have this in blue?','have;blue'],['카드로 계산해도 돼요?','Can I pay by card?','pay;card'],['좀 깎아 주세요.','Can you give me a discount?','discount|cheaper|lower']],
+[['네 명 자리 주세요.','A table for four, please.','table;four|4'],['메뉴판 좀 보여 주세요.','Can I see the menu?','menu'],['햄버거 하나 주세요.','I\'d like a hamburger.','like|want|have|get;hamburger|burger'],['물 좀 더 주세요.','Can I have some more water?','more;water'],['계산서 주세요.','The check, please.','check|bill']],
+[['쭉 가세요.','Go straight.','straight'],['모퉁이에서 왼쪽으로 도세요.','Turn left at the corner.','left;corner'],['은행 옆에 있어요.','It\'s next to the bank.','next to|beside;bank'],['공원 건너편에 있어요.','It\'s across from the park.','across|opposite;park'],['역에 어떻게 가요?','How can I get to the station?','how;get to|go to;station']],
+[['왜 슬퍼?','Why are you sad?','why;sad'],['무슨 일 있어?','What\'s wrong?','whats wrong|what is wrong|whats the matter|what happened|what is the matter'],['걱정하지 마.','Don\'t worry.','dont worry|no worries|do not worry'],['이제 좀 나아졌어요.','I feel better now.','feel;better'],['다시 한 번 말해 줄래요?','Can you say that again?','say that again|say it again|repeat|one more time|again']]
+];
+const BASE_N=CARDS.length,ALL=CARDS.concat(NEW);
+const START=new Date(2026,11,18);
+const dayIdx=d=>Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-START)/864e5);
+const qWeek=+new URLSearchParams(location.search).get('week');
+const OPEN=Math.max(0,Number.isFinite(qWeek)&&qWeek>0?qWeek:Math.floor(dayIdx(new Date())/7));
+const AV=Math.min(ALL.length,BASE_N+2*OPEN);
+const opensOn=i=>{const d=new Date(START);d.setDate(d.getDate()+7*(Math.floor((i-BASE_N)/2)+1));return d};
+const md=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일';
+const LATEST=OPEN>0&&2*OPEN<=NEW.length?[AV-2,AV-1].filter(i=>i>=BASE_N):[];
+/* 온라인 랭킹 주소 (구글 시트 Apps Script 웹앱). 비어 있으면 이 폰에만 저장돼요 */
+const SCORE_URL='https://script.google.com/macros/s/AKfycbxsvZrmfeuNyjLWHiNJBFvDcuYKlpUqNd-eAdBOLoXRpTkeAns2dDcRmjyCDvDbvD00/exec';
+const GRADES=['초1','초2','초3','초4','초5','초6','중학생','어른'];
+const MODES=[['mix','카드 섞어서'],['pick','카드 골라서']];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let S=Object.assign({players:['아빠','아들'],name:'아들',mode:'mix',picked:[0]},store.get('speakgame2',{}));
-const save=()=>{store.set('speakgame2',{players:S.players,name:S.name,mode:S.mode,picked:S.picked});};
+let S=Object.assign({players:['아빠','아들'],name:'아들',mode:'mix',picked:[0],grades:{}},store.get('speakgame2',{}));
+if(!S.grades)S.grades={};
+const save=()=>{store.set('speakgame2',{players:S.players,name:S.name,mode:S.mode,picked:S.picked,grades:S.grades});};
 
 function drawSetup(){
   $('players').innerHTML=S.players.map(p=>`<button class="chip" aria-pressed="${p===S.name}" data-p="${esc(p)}">${esc(p)}</button>`).join('');
   $('modes').innerHTML=MODES.map(([k,l])=>`<button class="chip" aria-pressed="${k===S.mode}" data-m="${k}">${l}</button>`).join('');
-  $('cardgrid').innerHTML=CARDS.map((c,i)=>`<button aria-pressed="${S.picked.includes(i)}" data-i="${i}"><b>${i+1}</b>${esc(c[0][0])}</button>`).join('');
+  if(!MODES.some(m=>m[0]===S.mode))S.mode='mix';
+  $('modes').innerHTML=MODES.map(([k,l])=>`<button class="chip" aria-pressed="${k===S.mode}" data-m="${k}">${l}</button>`).join('');
+  $('cardgrid').innerHTML=ALL.map((c,i)=>i<AV?`<button aria-pressed="${S.picked.includes(i)}" data-i="${i}"><b>${i+1}</b>${LATEST.includes(i)?'🆕 ':''}${esc(c[0][0])}</button>`:`<button disabled style="opacity:.45"><b>${i+1}</b>🔒 ${md(opensOn(i))}</button>`).join('');
   $('pickBox').classList.toggle('hide',S.mode!=='pick');
   $('count').parentElement.classList.toggle('hide',S.mode==='pick');
-  $('count').options[0].text=S.mode==='base'?'5문장':'1장 (5문장)';$('count').options[1].text=S.mode==='base'?'10문장':'2장 (10문장)';$('count').options[2].text=S.mode==='base'?'20문장':'4장 (20문장)';
+  $('grade').innerHTML='<option value="">학년 (선택)</option>'+GRADES.map(g=>`<option ${g===S.grades[S.name]?'selected':''}>${g}</option>`).join('');
 }
 $('players').onclick=e=>{const b=e.target.closest('[data-p]');if(b){S.name=b.dataset.p;save();drawSetup()}};
 $('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(b){S.mode=b.dataset.m;save();drawSetup()}};
-$('cardgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;S.picked=S.picked.includes(i)?S.picked.filter(x=>x!==i):[...S.picked,i].sort((a,b)=>a-b);save();drawSetup()};
+$('cardgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;if(+b.dataset.i>=AV)return;const i=+b.dataset.i;S.picked=S.picked.includes(i)?S.picked.filter(x=>x!==i):[...S.picked,i].sort((a,b)=>a-b);save();drawSetup()};
+$('grade').onchange=()=>{S.grades[S.name]=$('grade').value;save()};
 $('addName').onclick=()=>{const v=$('newName').value.trim();if(!v)return;if(!S.players.includes(v))S.players.push(v);S.name=v;$('newName').value='';save();drawSetup()};
 
 /* ---------- speech ---------- */
 let native=null,want=false,onText=()=>{};
-const setMic=on=>{$('dot').classList.toggle('on',on);$('micTxt').textContent=on?'듣는 중':'마이크 꺼짐';$('micAgain').classList.toggle('hide',on||!G||G.stop)};
+const setMic=on=>{if(on&&G&&G.i<0)readyOk('🎤 마이크가 켜졌어요! 준비되면 시작을 누르세요');$('dot').classList.toggle('on',on);$('micTxt').textContent=on?'듣는 중':'마이크 꺼짐';$('micAgain').classList.toggle('hide',on||!G||G.stop)};
 const R=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(R){
   native=new R();native.lang='en-US';native.continuous=true;native.interimResults=true;native.maxAlternatives=1;
   native.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)onText(e.results[i][0].transcript,e.results[i].isFinal)};
   native.onstart=()=>setMic(true);
   native.onend=()=>{setMic(false);if(want&&G&&!G.stop)setTimeout(()=>{try{native.start()}catch(e){}},150)};
-  native.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;$('micNote').textContent='마이크가 막혀 있어요. 브라우저 설정에서 마이크를 허용하거나, 입력칸에 쳐서 해 주세요.'}};
+  native.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;if(G&&G.i<0)readyOk('마이크가 막혀 있어요. 시작을 누르면 입력칸으로 할 수 있어요.');$('micNote').textContent='마이크가 막혀 있어요. 브라우저 설정에서 마이크를 허용하거나, 입력칸에 쳐서 해 주세요.'}};
   $('micNote').textContent='시작을 누르면 마이크를 허락해 주세요 (Chrome·Safari)';
 }else $('micNote').textContent='이 브라우저는 음성 인식이 안 돼요 — Chrome이나 Safari로 열어 주세요. 입력칸에 쳐서 할 수도 있어요.';
 function micOn(){want=true;if(native){try{native.start()}catch(e){}}}
@@ -233,27 +278,38 @@ const hitGroups=(text,gs)=>{const h=norm(text);return gs.map(g=>g.some(a=>hasAlt
 let G=null,tick=null;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function build(){
-  const idx=CARDS.map((_,i)=>i);
-  if(S.mode==='pick'){const p=S.picked.length?S.picked:[0];return{key:'카드 '+p.map(i=>i+1).join('·')+'번',qs:p.flatMap(i=>CARDS[i].map((q,j)=>({q,c:i,j})))}}
+  const idx=ALL.slice(0,AV).map((_,i)=>i);
+  const of=i=>ALL[i].map((q,j)=>({q,c:i,j}));
+  if(S.mode==='pick'){const p=(S.picked.filter(i=>i<AV).length?S.picked.filter(i=>i<AV):[0]);return{key:'카드 골라서',label:'카드 '+p.map(i=>i+1).join('·')+'번',qs:p.flatMap(of)}}
   const n=+$('count').value;
-  if(S.mode==='base'){const m=n*5;return{key:'원래 문장 '+m+'개',qs:shuffle(idx).slice(0,m).map(i=>({q:CARDS[i][0],c:i,j:0}))}}
-  return{key:'섞어서 '+n*5+'문장',qs:shuffle(idx).slice(0,n).flatMap(i=>CARDS[i].map((q,j)=>({q,c:i,j})))};
+  let pick=shuffle(idx).slice(0,n);
+  if(LATEST.length&&!pick.some(i=>LATEST.includes(i)))pick[0]=LATEST[Math.random()*LATEST.length|0]; // 섞을 때 이번 주 카드 1장은 꼭 넣기
+  return{key:'섞어서 '+n*5+'문장',qs:pick.flatMap(of)};
 }
 $('start').onclick=()=>{
   micOn(); // 클릭에서 바로
   const b=build();
   G={name:S.name,key:b.key,qs:b.qs,n:b.qs.length,limit:+$('limit').value,i:-1,log:[],stop:false};
   $('setup').classList.add('hide');$('done').classList.add('hide');$('play').classList.remove('hide');
-  $('who').textContent=G.name+' · '+G.key;
-  next();
+  $('who').textContent=G.name+' · '+(b.label||G.key);
+  // 1단계: 마이크가 켜질 때까지 기다렸다가, 2단계: 시작 버튼으로 첫 문장
+  ['qa','typer','hintBtn'].forEach(i=>$(i).classList.add('hide'));$('ready').classList.remove('hide');
+  $('goBtn').disabled=true;$('readyTxt').textContent='🎤 마이크를 켜는 중이에요… (허용을 눌러 주세요)';
+  if(!native)readyOk('이 브라우저는 음성 인식이 안 돼요. 시작을 누르면 입력칸으로 할 수 있어요.');
+  clearTimeout(G.wait);G.wait=setTimeout(()=>{if(G&&G.i<0&&$('goBtn').disabled)readyOk('마이크가 늦네요. 시작을 누르면 입력칸으로도 할 수 있어요.')},6000);
 };
+function readyOk(msg){$('readyTxt').textContent=msg;$('goBtn').disabled=false;try{$('goBtn').focus()}catch(e){}}
+$('goBtn').onclick=()=>{if(!G||G.i>=0)return;clearTimeout(G.wait);
+  $('ready').classList.add('hide');['qa','typer','hintBtn'].forEach(i=>$(i).classList.remove('hide'));
+  if(want&&native&&!$('dot').classList.contains('on'))micOn();
+  next()};
 function next(){
   clearInterval(tick);G.i++;
   if(G.i>=G.n)return finish();
   const {q,c,j}=G.qs[G.i];
   G.cur={ko:q[0],en:q[1],gs:groups(q[2]),got:groups(q[2]).map(()=>false),said:'',t0:performance.now(),done:false};
   $('qn').textContent=(G.i+1)+' / '+G.n;
-  $('tag').textContent=j?`카드 ${c+1} · 바꿔 말하기 ${j}`:`카드 ${c+1} · 원래 문장`;$('tag').className='tag'+(j?' tw':'');
+  $('tag').textContent=(c>=BASE_N?'🆕 ':'')+(j?`카드 ${c+1} · 바꿔 말하기 ${j}`:`카드 ${c+1} · 원래 문장`);$('tag').className='tag'+(j?' tw':'');
   $('kor').textContent=q[0];
   $('res').textContent='';$('res').className='res';$('heard').textContent='';$('typeIn').value='';
   drawKeys();tick=setInterval(draw,100);draw();
@@ -300,10 +356,10 @@ async function finish(){
   $('doneSub').textContent=`한 문장당 평균 · ${G.n}문장 중 ${okN}개 정답`;
   $('log').innerHTML=G.log.map((x,i)=>`<div><span>${esc(x.ko)}<b>${esc(x.en)}</b></span><span class="${x.ok?'':'x'}">${x.ok?x.sec.toFixed(1)+'초':'놓침'}</span><button data-say="${i}" aria-label="듣기">🔊</button></div>`).join('');
   $('ttsNote').textContent='🔊 를 누르면 영어 문장을 들을 수 있어요';
-  const rec={name:G.name,key:G.key,n:G.n,avg:Math.round(avg*100)/100,ok:okN,at:Date.now()};
+  const rec={name:G.name,grade:S.grades[G.name]||'',key:G.key,n:G.n,avg:Math.round(avg*100)/100,ok:okN,at:Date.now()};
   await saveRec(rec);
   rankKey=rec.key;drawRank();
-  const list=recs.filter(r=>r.key===rec.key).sort((a,b)=>a.avg-b.avg);
+  const list=allRecs().filter(r=>r.key===rec.key).sort((a,b)=>a.avg-b.avg);
   const place=list.findIndex(r=>r.at===rec.at&&r.name===rec.name)+1;
   if(place)$('doneSub').textContent+=` · 지금 ${place}등!`;
 }
@@ -312,19 +368,39 @@ $('again').onclick=()=>$('start').onclick();
 $('home').onclick=()=>{$('done').classList.add('hide');$('setup').classList.remove('hide');G=null};
 
 /* ---------- ranking ---------- */
-let recs=store.get('speakgame2-recs',[]),rankKey=null;
-async function saveRec(rec){recs.push(rec);store.set('speakgame2-recs',recs)}
+const fixKey=k=>/^카드 /.test(k)?'카드 골라서':k; // 예전 기록(카드 3번 등)은 '카드 골라서'로 합쳐요
+let recs=store.get('speakgame2-recs',[]).filter(r=>!/^(원래 문장|새 카드)/.test(r.key)).map(r=>({...r,key:fixKey(r.key)}));
+let remote=null,rankKey=null,rankGrade='';
+const allRecs=()=>remote?remote.concat(recs.filter(l=>!remote.some(r=>r.at===l.at&&r.name===l.name))):recs;
+async function loadRemote(){
+  if(!SCORE_URL)return;
+  try{const r=await fetch(SCORE_URL+'?t='+Date.now());const j=await r.json();if(Array.isArray(j)){remote=j.map(x=>({name:String(x.name||'').slice(0,10),grade:String(x.grade||''),key:String(x.key||''),n:+x.n||0,ok:+x.ok||0,avg:+x.avg||0,at:+x.at||0})).filter(x=>x.avg>0);$('online').textContent='🌐 온라인 랭킹 (다른 친구들 기록도 함께 보여요)';drawRank()}}
+  catch(e){$('online').textContent='온라인 랭킹을 불러오지 못했어요. 이 폰 기록만 보여요.'}
+}
+async function saveRec(rec){
+  recs.push(rec);store.set('speakgame2-recs',recs);
+  if(SCORE_URL){try{await fetch(SCORE_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(rec)});}catch(e){} loadRemote()}
+}
 function drawRank(){
-  const keys=[...new Set(recs.map(r=>r.key))];
+  const all=allRecs();
+  const order=k=>k==='카드 골라서'?99:parseInt(k.replace(/\D/g,''))||0;
+  const keys=[...new Set(all.map(r=>r.key))].sort((a,b)=>order(a)-order(b));
   if(!rankKey||!keys.includes(rankKey))rankKey=keys[0]||null;
   $('rtabs').innerHTML=keys.map(k=>`<button class="chip" aria-pressed="${k===rankKey}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
+  const gs=[...new Set(all.filter(r=>r.key===rankKey&&r.grade).map(r=>r.grade))].sort((a,b)=>GRADES.indexOf(a)-GRADES.indexOf(b));
+  if(rankGrade&&!gs.includes(rankGrade))rankGrade='';
+  $('rgrades').innerHTML=gs.length?['',...gs].map(g=>`<button class="chip" style="min-height:40px;font-size:15px" aria-pressed="${g===rankGrade}" data-g="${esc(g)}">${g?esc(g):'전체'}</button>`).join(''):'';
   if(!rankKey){$('board').innerHTML='<p class="note">아직 기록이 없어요. 첫 1등이 되어 보세요!</p>';return}
-  const list=recs.filter(r=>r.key===rankKey).sort((a,b)=>a.avg-b.avg).slice(0,15);
+  const list=all.filter(r=>r.key===rankKey&&(!rankGrade||r.grade===rankGrade)).sort((a,b)=>a.avg-b.avg).slice(0,20);
   const md=['🥇','🥈','🥉'];
-  $('board').innerHTML=list.map((r,i)=>{const d=new Date(r.at);return `<div class="${i?'':'first'}"><span class="n">${md[i]||i+1}</span><span>${esc(r.name)}<small>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${esc(r.ok)}/${esc(r.n)} 정답</small></span><span class="s">${Number(r.avg).toFixed(2)}초</span></div>`}).join('');
+  $('board').innerHTML=list.map((r,i)=>{const d=new Date(r.at);return `<div class="${i?'':'first'}"><span class="n">${md[i]||i+1}</span><span>${esc(r.name)}${r.grade?` <small style="display:inline">· ${esc(r.grade)}</small>`:''}<small>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${esc(r.ok)}/${esc(r.n)} 정답</small></span><span class="s">${Number(r.avg).toFixed(2)}초</span></div>`}).join('');
 }
 $('rtabs').onclick=e=>{const b=e.target.closest('[data-k]');if(b){rankKey=b.dataset.k;drawRank()}};
+$('rgrades').onclick=e=>{const b=e.target.closest('[data-g]');if(b){rankGrade=b.dataset.g;drawRank()}};
+loadRemote();
 drawRank();
+const nx=AV<ALL.length?opensOn(AV):null;
+$('news').textContent=(LATEST.length?`🎉 이번 주 새 카드 ${LATEST.map(i=>i+1).join('·')}번이 열렸어요! (🆕 표시, 섞을 때 꼭 1장 들어가요) `:'')+(nx?`다음 새 카드는 ${md(nx)}에 열려요`:'모든 카드가 열렸어요!');
 drawSetup();
 }
 </script>
